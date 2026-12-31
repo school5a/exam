@@ -75,6 +75,9 @@ main.layout{display:block!important;margin:14px auto!important}[data-step]{displ
 .preview-actions{display:flex!important;flex-wrap:wrap;gap:8px}.preview-actions .btn{flex:1 1 140px}
 .preview-card{background:none!important;box-shadow:none!important}
 </style>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1f3559"><link rel="icon" href="icon-192.png">
+<style>.qrow{display:flex;gap:4mm;align-items:flex-start;break-inside:avoid}.qrow>div{flex:1;min-width:0}.qrow>.q-img{width:32%;margin:0;max-height:75mm;object-fit:contain}</style>
+<style>.dense .sheet .questions{line-height:1.45!important}.dense .sheet .bx{margin-bottom:1.5mm}.dense .sheet .bx td{line-height:1.3}.dense .sheet .hc{min-height:140px}#libList{margin:8px 0}</style>
 </head>
 <body>
 <header class="top no-print"><div class="logo">🎓</div><div><h1>مُعدّ الاختبارات الذكي</h1><p>أنشئ ورقة امتحان، استخرج الأسئلة من الصور، ثم اطبعها بصيغة A4</p></div></header>
@@ -151,7 +154,7 @@ function renderQuestions(){
  const root=$('questionPreview');root.replaceChildren();
  const raw=decodeEntitiesSafe($('editor').value||'').replace(/\r/g,'');
  if(!raw.trim())return;
- raw.split('\n').forEach((line,n)=>{if(line.trim().startsWith('@')){block(root,line.trim());return;}const m=line.trim().match(/^\[صورة(\d+)\]$/);if(m&&crops[m[1]-1]){const i=new Image();i.src=crops[m[1]-1];i.className='q-img';i.onclick=()=>{const l=$('editor').value.split('\n');l.splice(n,1);$('editor').value=l.join('\n');updatePreview();};root.appendChild(i);return;}if(line.trim().startsWith('[عمودي]')){const row=document.createElement('div');row.className='vops';line.trim().slice(7).split('|').forEach(op=>{const x=op.trim().match(/^([\d.,]+)\s*([+\-\u2212\u00d7x*\u00f7])\s*([\d.,]+)$/);const box=document.createElement('div');box.className='vop';if(!x){box.textContent=op.trim();}else{const a=document.createElement('span'),n=document.createElement('i'),e=document.createElement('em');a.textContent=x[1];n.textContent=x[2]+'  '+x[3];box.append(a,n,e);}row.appendChild(box);});root.appendChild(row);return;}const kind=classifyLine(line);if(kind==='blank'){const gap=document.createElement('div');gap.className='q-spacer';root.appendChild(gap);return;}const el=document.createElement('div');el.className=kind==='heading'?'q-heading':kind==='sub'?'q-sub':kind==='instruction'?'q-instruction':'q-line';el.textContent=line.trim();el.contentEditable='true';el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();el.blur();}};el.oninput=()=>{const l=$('editor').value.split('\n');l[n]=el.textContent.replace(/\n/g,' ');$('editor').value=l.join('\n');};if(!/[\u0621-\u064A]/.test(line)&&/\d/.test(line))el.classList.add('q-math');root.appendChild(el);});
+ raw.split('\n').forEach((line,n)=>{if(line.trim().startsWith('@')){block(root,line.trim());return;}const m=line.trim().match(/^\[صورة(\d+)(:يسار)?\]$/);if(m&&crops[m[1]-1]){const i=new Image();i.src=crops[m[1]-1];i.className='q-img';i.onclick=()=>{const l=$('editor').value.split('\n');l.splice(n,1);$('editor').value=l.join('\n');updatePreview();};if(m[2]){const row=document.createElement('div'),body=document.createElement('div');row.className='qrow';let p;while((p=root.lastElementChild)&&!p.classList.contains('q-heading')&&p.className!=='qrow')body.prepend(p);row.append(body,i);root.appendChild(row);}else root.appendChild(i);return;}if(line.trim().startsWith('[عمودي]')){const row=document.createElement('div');row.className='vops';line.trim().slice(7).split('|').forEach(op=>{const x=op.trim().match(/^([\d.,]+)\s*([+\-\u2212\u00d7x*\u00f7])\s*([\d.,]+)$/);const box=document.createElement('div');box.className='vop';if(!x){box.textContent=op.trim();}else{const a=document.createElement('span'),n=document.createElement('i'),e=document.createElement('em');a.textContent=x[1];n.textContent=x[2]+'  '+x[3];box.append(a,n,e);}row.appendChild(box);});root.appendChild(row);return;}const kind=classifyLine(line);if(kind==='blank'){const gap=document.createElement('div');gap.className='q-spacer';root.appendChild(gap);return;}const el=document.createElement('div');el.className=kind==='heading'?'q-heading':kind==='sub'?'q-sub':kind==='instruction'?'q-instruction':'q-line';el.textContent=line.trim();el.contentEditable='true';el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();el.blur();}};el.oninput=()=>{const l=$('editor').value.split('\n');l[n]=el.textContent.replace(/\n/g,' ');$('editor').value=l.join('\n');};if(!/[\u0621-\u064A]/.test(line)&&/\d/.test(line))el.classList.add('q-math');root.appendChild(el);});
 }
 function updatePreview(){renderQuestions();sync();}
 fields.forEach(id=>$(id).addEventListener('input',sync));
@@ -184,7 +187,7 @@ const PROMPT=`أنت منسق أوراق امتحان. اقرأ أسئلة ال�
 [عمودي] 12+34 | 56-7   (العمليات الحسابية العمودية)
 @نهاية   (فقط إن كتب المعلم انتهت الأسئلة)
 الفراغات والنصوص والأبيات تكتب أسطراً عادية مع الحفاظ على النقاط. إذا وجد رسم فاكتب مكانه: (أدرج الشكل هنا). الكلمة غير المقروءة اكتبها [؟] ولا تخمن.`;
-async function toJpeg(file){const im=await loadImage(file),k=Math.min(1,2000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.9));}
+async function toJpeg(file,max=2000){const im=await loadImage(file),k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.9));}
 async function aiExtract(){const btn=$('extract'),st=$('status');btn.disabled=true;st.textContent='جارٍ قراءة الصورة وتنسيق الأسئلة\u2026 قد تستغرق دقيقة.';try{const r=await ai(PROMPT,{images:[await toJpeg(imageFile)]});const ed=$('editor');ed.value+=(ed.value.trim()?'\n\n':'')+r.text.trim();updatePreview();st.textContent=r.truncated?'النص طويل ولم يكتمل: صوّر الصفحة على جزأين.':'تم \u2705 راجع الأرقام، ثم قص الشكل الهندسي إن وجد.';}catch(e){st.textContent=e&&e.code==='bad_code'?'اكتب رمز المدرسة ثم اضغط استخراج.':e&&e.code==='rate_limited'?'وصلت إلى حد الاستخدام، حاول لاحقاً.':'تعذّرت القراءة ('+((e&&(e.status||e.message))||'خطأ')+'). أرسل صورة هذه الرسالة.';}btn.disabled=!imageFile;}
 if(window.claude&&window.claude.use){window.claude.use('sample').then(async f=>{if(f&&(await f.limits()).images){ai=f;$('extract').textContent='\u2728 تنسيق الأسئلة';$('ocrMode').hidden=true;document.querySelector('label[for=ocrMode]').hidden=true;}});}
 // ضع هنا رابط الوسيط من Cloudflare
@@ -193,8 +196,8 @@ if(PROXY_URL&&!(window.claude&&window.claude.use)){
  $('extract').textContent='\u2728 تنسيق الأسئلة';$('ocrMode').hidden=true;document.querySelector('label[for=ocrMode]').style.display='none';
  const code=document.createElement('input');code.type='text';code.placeholder='رمز المدرسة (يُكتب مرة واحدة)';code.hidden=true;$('extract').before(code);
  try{code.value=localStorage.getItem('schoolCode')||'';}catch(e){}
- ai=async(prompt,o)=>{const image=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result.split(',')[1]);f.onerror=no;f.readAsDataURL(o.images[0]);});
-  const res=await fetch(PROXY_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image,code:code.value.trim()})});
+ ai=async(prompt,o)=>{const read=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result.split(',')[1]);f.onerror=no;f.readAsDataURL(b);});const images=await Promise.all(o.images.map(read));
+  const res=await fetch(PROXY_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...(images.length>1?{images}:{image:images[0]}),code:code.value.trim()})});
   if(res.status===401){code.hidden=false;code.focus();throw{code:'bad_code'};}
   if(res.status===429)throw{code:'rate_limited'};
   if(!res.ok)throw{code:'http',status:res.status};
@@ -218,18 +221,18 @@ $('wordBtn').onclick=async()=>{updatePreview();if(!$('editor').value.trim()){msg
 try{const D=window.docx,W=10400,AR=/[\u0621-\u064A]/,NAVY='1F3559';
 const P=(t,o={})=>{const rtl=AR.test(t);return new D.Paragraph({bidirectional:rtl,alignment:o.center?D.AlignmentType.CENTER:(rtl?undefined:D.AlignmentType.RIGHT),keepNext:o.bold,spacing:{before:o.before||0,after:80},children:[new D.TextRun({text:t,bold:o.bold,color:o.color,size:o.size||28,rightToLeft:rtl,font:'Arial'})]});};
 const png=src=>{const b=atob(src.split(',')[1]);return Uint8Array.from(b,c=>c.charCodeAt(0));};
-const pic=(img,maxW,maxH)=>{const k=Math.min(maxW/img.naturalWidth,maxH/img.naturalHeight);return new D.ImageRun({data:png(img.src),transformation:{width:Math.round(img.naturalWidth*k),height:Math.round(img.naturalHeight*k)}});};
+const pic=(img,maxW,maxH)=>{const k=Math.min(maxW/img.naturalWidth,maxH/img.naturalHeight);return new D.ImageRun({type:'png',data:png(img.src),transformation:{width:Math.round(img.naturalWidth*k),height:Math.round(img.naturalHeight*k)}});};
 const line={style:'single',size:18,color:NAVY},none={style:'none',size:0,color:'FFFFFF'};
-const table=(rows,widths,border)=>new D.Table({visuallyRightToLeft:true,width:{size:W,type:'dxa'},columnWidths:widths,borders:{top:border,bottom:border,left:border,right:border,insideHorizontal:border,insideVertical:border},rows:rows.map(r=>new D.TableRow({cantSplit:true,children:r.map((c,i)=>new D.TableCell({width:{size:widths[i],type:'dxa'},verticalAlign:'center',margins:{top:80,bottom:80,left:120,right:120},children:c}))}))});
+const table=(rows,widths,border)=>new D.Table({visuallyRightToLeft:true,width:{size:widths.reduce((a,b)=>a+b,0),type:'dxa'},columnWidths:widths,borders:{top:border,bottom:border,left:border,right:border,insideHorizontal:border,insideVertical:border},rows:rows.map(r=>new D.TableRow({cantSplit:true,children:r.map((c,i)=>new D.TableCell({width:{size:widths[i],type:'dxa'},verticalAlign:'center',margins:{top:80,bottom:80,left:120,right:120},children:c}))}))});
 const text=el=>el.textContent.trim(),head=[...document.querySelectorAll('#sheet .hc')],o={bold:true,color:NAVY,size:24,center:true};
 const logo=$('logoImg'),mid=[new D.Paragraph({alignment:D.AlignmentType.CENTER,children:[pic(logo,130,95)]})];if(text($('hTitle')))mid.push(P(text($('hTitle')),o));
 const out=[table([[[...head[0].children].map(e=>P(text(e),o)),mid,[...head[2].children].map(e=>P(text(e),{bold:true,color:NAVY,size:24}))]],[3700,3100,3600],line),
 table([[[P(text(document.querySelector('#sheet .hname').firstElementChild),o)],[P(text(document.querySelector('#sheet .hname').lastElementChild),o)]]],[7400,3000],line),P('')];
-for(const el of $('questionPreview').children){
+const conv=async(list,out,W)=>{for(const el of list){if(el.className==='qrow'){const inner=[],a=Math.floor(W*.66);await conv(el.firstElementChild.children,inner,a-240);const im=el.lastElementChild;await im.decode();out.push(table([[inner.concat(P('')),[new D.Paragraph({alignment:D.AlignmentType.CENTER,children:[pic(im,190,260)]})]]],[a,W-a],none),P(''));}else 
 if(el.tagName==='TABLE'){const first=[...el.rows].reduce((a,r)=>r.cells.length>a.cells.length?r:a),n=first.cells.length,w=[...first.cells].map(c=>Math.floor(W*c.offsetWidth/(el.offsetWidth||1)));out.push(table([...el.rows].map(r=>Array.from({length:n},(_,i)=>[P(r.cells[i]?r.cells[i].textContent:'',{bold:el.dataset.type==='س'})])),w,{style:'single',size:6,color:'000000'}),new D.Paragraph({spacing:{after:0},children:[]}));}
 else if(el.classList.contains('vops')){const ops=[...el.children];out.push(table([ops.map(v=>v.children.length?[P(v.children[0].textContent,{bold:true}),new D.Paragraph({alignment:D.AlignmentType.RIGHT,border:{bottom:{style:'single',size:12,color:'000000',space:2}},children:[new D.TextRun({text:v.children[1].textContent,bold:true,size:28,font:'Arial'})]}),P(''),P('')]:[P(text(v))])].reverse(),ops.map(()=>Math.floor(W/ops.length)),none));}
 else if(el.tagName==='IMG'){await el.decode();out.push(new D.Paragraph({alignment:D.AlignmentType.CENTER,children:[pic(el,600,330)]}));}
-else out.push(P(text(el),{bold:el.classList.contains('q-heading'),before:el.classList.contains('q-heading')?160:0}));}
+else out.push(P(text(el),{bold:el.classList.contains('q-heading'),before:el.classList.contains('q-heading')?160:0}));}};await conv($('questionPreview').children,out,W);
 const foot=new D.Footer({children:[new D.Paragraph({bidirectional:true,alignment:D.AlignmentType.CENTER,children:[new D.TextRun({children:[text(document.querySelector('#sheet .foot'))+' - الصفحة ',D.PageNumber.CURRENT],size:18,color:'777777',rightToLeft:true})]})]});
 const doc=new D.Document({sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:720,bottom:720,left:750,right:750}}},footers:{default:foot},children:out}]});
 const blob=await D.Packer.toBlob(doc);
@@ -257,6 +260,47 @@ panels[1].querySelector('h2').textContent='صور الأسئلة';
 document.getElementById('formatQuestions').textContent='ترتيب النص المكتوب';
 [[panels[0],'التالي: إضافة الأسئلة',1],[panels[2],'معاينة الورقة',2]].forEach(([p,t,i])=>{const b=document.createElement('button');b.type='button';b.className='btn primary full';b.textContent=t;b.onclick=()=>{show(i);nav.scrollIntoView();};p.appendChild(b);});
 show(0);})();</script>
+<script>(function(){const box=document.createElement('div');box.innerHTML='<h2>صورة لسؤال</h2><label>السؤال</label><select id="qiQ"></select><label>موضع الصورة</label><select id="qiPos"><option value="">أسفل السؤال</option><option value=":يسار">يسار السؤال</option></select><input type="file" id="qiFile" accept="image/*" hidden><button type="button" class="btn gold full" id="qiBtn">اختر الصورة وأضفها</button><p class="small" id="qiMsg">لحذف الصورة اضغط عليها في الورقة.</p>';
+$('editor').closest('.panel').appendChild(box);
+const isHead=l=>l.trim().startsWith('@س ')||(!l.trim().startsWith('@')&&classifyLine(l)==='heading');
+const heads=()=>$('editor').value.split('\n').map((l,i)=>[l,i]).filter(x=>isHead(x[0]));
+const fill=()=>{const s=$('qiQ'),old=s.value,h=heads();s.innerHTML='';h.forEach((x,k)=>s.add(new Option(x[0].replace(/^\s*@س\s*/,'').split('|')[0].slice(0,50),k)));if(old&&old<h.length)s.value=old;$('qiBtn').disabled=!h.length;$('qiMsg').textContent=h.length?'لحذف الصورة اضغط عليها في الورقة.':'أضف سؤالاً أولاً.';};
+const old=updatePreview;updatePreview=function(){old();fill();};$('editor').addEventListener('input',fill);$('editor').closest('.panel').addEventListener('click',()=>setTimeout(fill));document.querySelector('nav.steps').addEventListener('click',fill);fill();
+$('qiBtn').onclick=()=>$('qiFile').click();
+$('qiFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const im=await loadImage(f),k=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+crops.push(c.toDataURL('image/jpeg',.9).replace('image/jpeg','image/jpeg'));const l=$('editor').value.split('\n'),h=heads(),n=+$('qiQ').value;let at=n+1<h.length?h[n+1][1]:l.length;while(at>0&&!l[at-1].trim())at--;l.splice(at,0,'[صورة'+crops.length+$('qiPos').value+']');$('editor').value=l.join('\n');updatePreview();$('qiMsg').textContent='أُضيفت الصورة، انظر خطوة الورقة.';}catch(err){$('qiMsg').textContent='تعذّرت قراءة الصورة.';}e.target.value='';};
+})();</script>
+<script>(function(){
+const panel=$('editor').closest('.panel'),sum=document.createElement('p');sum.className='status';$('editor').after(sum);
+const num=s=>+String(s).replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-1632);
+const total=()=>{let t=0,n=0;$('editor').value.split('\n').forEach(l=>{l=l.trim();const m=l.startsWith('@س ')?l.match(/\|\s*([0-9\u0660-\u0669.]+)/):(!l.startsWith('@')&&classifyLine(l)==='heading'?l.match(/\(\s*([0-9\u0660-\u0669.]+)\s*(علامة|درجة|علامات|درجات)/):null);if(m){t+=num(m[1])||0;n++;}});const all=num($('marksPreview').textContent);sum.textContent=n?'مجموع علامات الأسئلة: '+t+' من '+all+(t===all?' (مطابق)':' (غير مطابق، راجع العلامات)'):'';};
+const lib=document.createElement('div');lib.innerHTML='<h2>امتحاناتي</h2><button type="button" class="btn primary full" id="libSave">حفظ الامتحان الحالي</button><select id="libList"></select><button type="button" class="btn outline full" id="libOpen">فتح</button><button type="button" class="btn outline full" id="libDel">حذف</button><p class="small" id="libMsg">يُحفظ العمل تلقائياً على هذا الهاتف.</p><label>طول الورقة</label><select id="dense"><option value="">عادي</option><option value="1">مضغوط (يوفر الورق)</option></select>';
+document.querySelector('.preview-actions').after(lib);lib.className='panel no-print';
+const fields=()=>[...document.querySelectorAll('.panel input[id]:not([type=file]),.panel select[id],.panel textarea[id]')].filter(x=>!/^(qi|lib)/.test(x.id));
+const snap=()=>({v:Object.fromEntries(fields().map(x=>[x.id,x.value])),crops:crops.slice()});
+const dense=()=>document.body.classList.toggle('dense',!!$('dense').value);
+const load=s=>{fields().forEach(x=>{if(x.id in s.v)x.value=s.v[x.id];});crops.length=0;crops.push(...s.crops);dense();fields().forEach(x=>x.dispatchEvent(new Event(x.tagName==='SELECT'?'change':'input',{bubbles:true})));sync();updatePreview();total();};
+let db=null,ready=false,timer;
+const store=(mode,f)=>new Promise((ok,no)=>{const tx=db.transaction('e',mode),r=f(tx.objectStore('e'));tx.oncomplete=()=>ok(r.result);tx.onerror=tx.onabort=()=>no(tx.error);});
+const list=async()=>{const keys=await store('readonly',s=>s.getAllKeys()),sel=$('libList');sel.innerHTML='';keys.filter(k=>k!=='auto').reverse().forEach(k=>sel.add(new Option(k,k)));};
+const auto=()=>{total();if(!ready)return;clearTimeout(timer);timer=setTimeout(()=>store('readwrite',s=>s.put(snap(),'auto')).catch(()=>{$('libMsg').textContent='تعذّر الحفظ التلقائي.';}),700);};
+['input','change','click'].forEach(t=>document.addEventListener(t,auto,true));
+const old=updatePreview;updatePreview=function(){old();auto();};
+$('dense').onchange=dense;
+try{const q=indexedDB.open('exams',1);q.onupgradeneeded=()=>q.result.createObjectStore('e');q.onsuccess=async()=>{db=q.result;const s=await store('readonly',x=>x.get('auto'));if(s)load(s);ready=true;await list();};q.onerror=()=>{$('libMsg').textContent='الحفظ غير متاح في هذا المتصفح.';};}catch(e){$('libMsg').textContent='الحفظ غير متاح في هذا المتصفح.';}
+$('libSave').onclick=async()=>{if(!db)return;const name=[$('hSubject').textContent,$('hGrade').textContent,$('hTitle').textContent,new Date().toISOString().slice(0,16).replace('T',' ')].filter(Boolean).join(' - ');await store('readwrite',s=>s.put(snap(),name));await list();$('libList').value=name;$('libMsg').textContent='تم الحفظ.';};
+$('libOpen').onclick=async()=>{const k=$('libList').value;if(!db||!k)return;load(await store('readonly',s=>s.get(k)));$('libMsg').textContent='فُتح الامتحان.';};
+$('libDel').onclick=async e=>{const b=e.target,k=$('libList').value;if(!db||!k)return;if(b.dataset.k!==k){b.dataset.k=k;b.textContent='اضغط مجدداً لتأكيد الحذف';return;}await store('readwrite',s=>s.delete(k));delete b.dataset.k;b.textContent='حذف';await list();};
+aiExtract=async function(){const btn=$('extract'),st=$('status'),list2=files.length?files:[imageFile];btn.disabled=true;let i=0,cut=false,tries=0;
+try{while(i<list2.length){st.textContent='جارٍ تنسيق '+list2.length+' صورة\u2026';const group=list2.slice(i,i+4),images=[];for(const f of group)images.push(await toJpeg(f,1600));
+try{const r=await ai(PROMPT+'\nإن كانت أكثر من صورة فهي صفحات متتالية لامتحان واحد.',{images});cut=cut||r.truncated;const ed=$('editor');ed.value+=(ed.value.trim()?'\n':'')+r.text.trim();updatePreview();i+=group.length;tries=0;}
+catch(e){if(e&&e.code==='rate_limited'&&tries++<2){for(let s=60;s>0;s--){st.textContent='ضغط على الخدمة، إعادة المحاولة بعد '+s+' ثانية\u2026';await new Promise(r=>setTimeout(r,1000));}continue;}throw e;}}
+files=[];st.textContent=cut?'النص لم يكتمل، أرسل صوراً أقل.':'تم التنسيق، راجع الورقة.';}
+catch(e){files=list2.slice(i);const c=e&&e.code;st.textContent=c==='bad_code'?'اكتب رمز المدرسة ثم اضغط تنسيق.':c==='rate_limited'?'انتهت الحصة حالياً، حاول لاحقاً.':'تعذّرت القراءة ('+((e&&(e.status||e.message))||'خطأ')+').';}
+btn.disabled=false;};
+})();</script>
+
+
 
 </body>
 </html>
