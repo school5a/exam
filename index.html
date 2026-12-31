@@ -78,6 +78,7 @@ main.layout{display:block!important;margin:14px auto!important}[data-step]{displ
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1f3559"><link rel="icon" href="icon-192.png">
 <style>.qrow{display:flex;gap:4mm;align-items:flex-start;break-inside:avoid}.qrow>div{flex:1;min-width:0}.qrow>.q-img{width:32%;margin:0;max-height:75mm;object-fit:contain}</style>
 <style>.dense .sheet .questions{line-height:1.45!important}.dense .sheet .bx{margin-bottom:1.5mm}.dense .sheet .bx td{line-height:1.3}.dense .sheet .hc{min-height:140px}#libList{margin:8px 0}</style>
+<style>.tg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tg button{min-height:52px;border:1.5px solid #cfd6e3;border-radius:12px;background:#f8f9fc;color:#1f3559;font-weight:700}.tg button.sel{background:#1f3559;color:#fff}.ti{border:1px solid #d9dfea;border-radius:12px;padding:8px;margin:8px 0;display:grid;gap:6px}.tq{display:flex;gap:6px;align-items:center;border-bottom:1px solid #e3e7ef;padding:6px 0}.tq span{flex:1;font-size:14px}.tq button{min-width:44px;min-height:40px;border:1px solid #cfd6e3;border-radius:8px;background:#fff}</style>
 </head>
 <body>
 <header class="top no-print"><div class="logo">🎓</div><div><h1>مُعدّ الاختبارات الذكي</h1><p>أنشئ ورقة امتحان، استخرج الأسئلة من الصور، ثم اطبعها بصيغة A4</p></div></header>
@@ -299,6 +300,34 @@ files=[];st.textContent=cut?'النص لم يكتمل، أرسل صوراً أق
 catch(e){files=list2.slice(i);const c=e&&e.code;st.textContent=c==='bad_code'?'اكتب رمز المدرسة ثم اضغط تنسيق.':c==='rate_limited'?'انتهت الحصة حالياً، حاول لاحقاً.':'تعذّرت القراءة ('+((e&&(e.status||e.message))||'خطأ')+').';}
 btn.disabled=false;};
 })();</script>
+<script>(function(){
+const panel=$('editor').closest('.panel'),box=document.createElement('div');
+const T={mc:['اختر الإجابة','اختر الإجابة الصحيحة'],tf:['صح وخطأ','ضع (صح) أو (خطأ) أمام العبارات'],match:['وصل','صل من العمود (أ) ما يناسبه من العمود (ب)'],why:['علل / أجب','علل ما يأتي'],fill:['فراغات','املأ الفراغات بما يناسبها'],essay:['موضوع تعبير','اكتب موضوعاً عن'],pic:['صورة وتسميات','اكتب المسميات على الرسم']};
+box.innerHTML='<h2>أضف سؤالاً بقالب</h2><div class="tg" id="tg"></div><div id="tform" hidden><label>نص السؤال</label><input id="tTitle"><label>الدرجة</label><input id="tMark" inputmode="numeric"><div id="tItems"></div><button type="button" class="btn outline full" id="tMore">+ بند آخر</button><button type="button" class="btn primary full" id="tAdd">إضافة السؤال إلى الورقة</button></div><p class="status" id="tMsg"></p><div id="tList"></div>';
+panel.prepend(box);
+let type=null;
+const inp=(c,ph)=>'<input class="'+c+'" placeholder="'+ph+'">';
+const item=()=>{const d=document.createElement('div');d.className='ti';
+d.innerHTML={mc:inp('a','نص البند')+inp('o','الخيار الأول')+inp('o','الخيار الثاني')+inp('o','الخيار الثالث'),tf:inp('a','العبارة'),match:inp('a','من العمود (أ)')+inp('b','ما يقابلها من العمود (ب)'),why:inp('a','السؤال')+'<label>أسطر الإجابة</label><input class="n" type="number" value="2" min="0" max="10">',fill:inp('a','اكتب الجملة')+'<button type="button" class="btn outline blank">ضع فراغاً هنا</button>',essay:'<label>عدد الأسطر</label><input class="n" type="number" value="10" min="1" max="20">',pic:'<input type="file" accept="image/*" class="f"><label>عدد المسميات</label><input class="n" type="number" value="4" min="1" max="10">'}[type];
+const b=d.querySelector('.blank');if(b)b.onclick=()=>{const a=d.querySelector('.a');a.setRangeText(' ............ ',a.selectionStart,a.selectionEnd,'end');a.focus();};$('tItems').appendChild(d);};
+Object.keys(T).forEach(k=>{const b=document.createElement('button');b.type='button';b.textContent=T[k][0];b.onclick=()=>{type=k;[...$('tg').children].forEach(x=>x.classList.toggle('sel',x===b));$('tform').hidden=false;$('tTitle').value=T[k][1];$('tItems').innerHTML='';item();if(k==='mc'||k==='match'||k==='tf')item();$('tMore').hidden=k==='essay'||k==='pic';$('tMsg').textContent='';};$('tg').appendChild(b);});
+$('tMore').onclick=item;
+const isHead=l=>l.trim().startsWith('@س ')||(!l.trim().startsWith('@')&&classifyLine(l)==='heading');
+const ORD=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر','الحادي عشر','الثاني عشر'];
+const blocks=()=>{const pre=[],qs=[];$('editor').value.split('\n').forEach(l=>{if(isHead(l))qs.push([l]);else(qs.length?qs[qs.length-1]:pre).push(l);});return{pre,qs};};
+const write=(pre,qs)=>{qs.forEach((q,i)=>{if(ORD[i])q[0]=q[0].replace(/السؤال\s+(الحادي عشر|الثاني عشر|[^\s:]+)\s*:/,'السؤال '+ORD[i]+':');});$('editor').value=[...pre,...qs.flat()].join('\n');updatePreview();};
+const clean=s=>s.replace(/[|\n]/g,'/').trim();
+$('tAdd').onclick=async()=>{const rows=[...$('tItems').children],v=(d,c)=>{const x=d.querySelector(c);return x?clean(x.value):'';},{pre,qs}=blocks(),body=[];let n=0;
+try{if(type==='match'){const p=rows.map(d=>[v(d,'.a'),v(d,'.b')]).filter(x=>x[0]||x[1]);if(p.length){const b=p.map(x=>x[1]);for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}body.push('@جدول العمود (أ) | العمود (ب)',...p.map((x,i)=>'@جدول '+x[0]+' | '+b[i]));}}
+else if(type==='essay'){body.push('@سطور '+(+v(rows[0],'.n')||10));}
+else if(type==='pic'){const f=rows[0].querySelector('.f').files[0];if(!f){$('tMsg').textContent='اختر الصورة أولاً.';return;}const im=await loadImage(f),k=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);crops.push(c.toDataURL('image/jpeg',.9));body.push('[صورة'+crops.length+']');const m=+v(rows[0],'.n')||4;for(let i=1;i<=m;i+=2)body.push('@جدول '+i+'- .................... | '+(i<m?(i+1)+'- ....................':''));}
+else rows.forEach(d=>{const a=v(d,'.a');if(!a)return;n++;if(type==='mc')body.push('@اختيار '+n+'. '+a+' | '+[...d.querySelectorAll('.o')].map(x=>clean(x.value)).filter(Boolean).join(' | '));else if(type==='tf')body.push('@صح '+a);else{body.push(n+'. '+a);if(type==='why'){const s=+v(d,'.n');if(s>0)body.push('@سطور '+s);}}});
+if(!body.length){$('tMsg').textContent='اكتب بنداً واحداً على الأقل.';return;}
+qs.push(['@س السؤال '+(ORD[qs.length]||qs.length+1)+': '+clean($('tTitle').value)+' | '+clean($('tMark').value),...body,'']);write(pre,qs);$('tform').hidden=true;$('tMark').value='';$('tMsg').textContent='أُضيف السؤال. تراه في خطوة الورقة.';}catch(e){$('tMsg').textContent='تعذّرت الإضافة.';}};
+const list=()=>{const{qs}=blocks(),L=$('tList');L.innerHTML='';qs.forEach((q,i)=>{const r=document.createElement('div');r.className='tq';const s=document.createElement('span');s.textContent=q[0].replace(/^@س\s*/,'').split('|')[0];r.appendChild(s);[['\u25b2',-1],['\u25bc',1],['حذف',0]].forEach(([t,d])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{const{pre,qs}=blocks();if(d){const j=i+d;if(j<0||j>=qs.length)return;[qs[i],qs[j]]=[qs[j],qs[i]];}else{if(b.textContent==='حذف'){b.textContent='تأكيد؟';return;}qs.splice(i,1);}write(pre,qs);};r.appendChild(b);});L.appendChild(r);});};
+const old=updatePreview;updatePreview=function(){old();list();};$('editor').addEventListener('input',list);list();
+})();</script>
+
 
 
 
